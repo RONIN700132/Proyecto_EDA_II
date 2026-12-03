@@ -458,9 +458,17 @@
         </button>
       </nav>
 
+      <p class="nav-label">Reportes</p>
+      <nav class="nav-list" aria-label="Reportes del proyecto">
+        <button class="nav-item" type="button" data-report="leetcode">
+          <span class="nav-icon" aria-hidden="true">L</span>
+          <span class="nav-copy"><span class="nav-name">LeetCode</span><span class="nav-kind">Reporte de ejercicios</span></span>
+        </button>
+      </nav>
+
       <div class="sidebar-bottom">
-        <strong>8 animaciones</strong><br>
-        Explora cada método a tu ritmo.
+        <strong>8 animaciones + reporte</strong><br>
+        Explora el proyecto a tu ritmo.
       </div>
     </aside>
     <button class="scrim" type="button" aria-label="Cerrar menú"></button>
@@ -526,6 +534,7 @@
     const themeSelect = document.getElementById("themeSelect");
     let activePalette = themeSelect.value;
     let activeAlgorithmPath = algorithms.bubble.path;
+    let isReportActive = false;
 
     function paletteUrl(path) {
       return `${path}?palette=${encodeURIComponent(activePalette)}`;
@@ -537,7 +546,7 @@
 
     frame.addEventListener("load", () => {
       loadingMessage.hidden = true;
-      sendPaletteToSimulation();
+      if (!isReportActive) sendPaletteToSimulation();
     });
 
     function selectAlgorithm(key) {
@@ -554,10 +563,35 @@
       document.getElementById("activeKind").textContent = algorithm.kind;
       document.getElementById("activeIcon").textContent = algorithm.icon;
       activeAlgorithmPath = algorithm.path;
+      isReportActive = false;
       document.getElementById("openLink").href = paletteUrl(activeAlgorithmPath);
+      document.getElementById("openLink").textContent = "Abrir por separado ↗";
       frame.title = `Animación de ${algorithm.title}`;
+      loadingMessage.textContent = "Cargando animación…";
       loadingMessage.hidden = false;
       frame.src = paletteUrl(activeAlgorithmPath);
+      closeMenu();
+    }
+
+    function selectReport(key) {
+      if (key !== "leetcode") return;
+
+      document.querySelectorAll(".nav-item").forEach((item) => {
+        const selected = item.dataset.report === key;
+        if (selected) item.setAttribute("aria-current", "page");
+        else item.removeAttribute("aria-current");
+      });
+
+      isReportActive = true;
+      document.getElementById("activeTitle").textContent = "Reporte LeetCode";
+      document.getElementById("activeKind").textContent = "Reporte de ejercicios resueltos";
+      document.getElementById("activeIcon").textContent = "L";
+      document.getElementById("openLink").href = "reporte/reporte_leetcode.pdf";
+      document.getElementById("openLink").textContent = "Abrir reporte ↗";
+      frame.title = "Reporte LeetCode";
+      loadingMessage.textContent = "Cargando reporte…";
+      loadingMessage.hidden = false;
+      frame.src = "reporte/reporte_leetcode.pdf";
       closeMenu();
     }
 
@@ -568,14 +602,19 @@
     }
 
     document.querySelectorAll(".nav-item").forEach((item) => {
-      item.addEventListener("click", () => selectAlgorithm(item.dataset.algorithm));
+      item.addEventListener("click", () => {
+        if (item.dataset.algorithm) selectAlgorithm(item.dataset.algorithm);
+        else if (item.dataset.report) selectReport(item.dataset.report);
+      });
     });
 
     themeSelect.addEventListener("change", (event) => {
       activePalette = event.target.value;
       document.body.dataset.theme = activePalette;
-      document.getElementById("openLink").href = paletteUrl(activeAlgorithmPath);
-      sendPaletteToSimulation();
+      if (!isReportActive) {
+        document.getElementById("openLink").href = paletteUrl(activeAlgorithmPath);
+        sendPaletteToSimulation();
+      }
     });
 
     menuToggle.addEventListener("click", () => {
